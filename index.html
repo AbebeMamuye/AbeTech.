@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Health Care Finace Information System</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="lib/font-awesome.min.css">
+    <script src="lib/chart.min.js"></script>
+    <script src="lib/chartjs-plugin-datalabels.min.js"></script>
+    <link rel="icon" type="image/jpeg" href="abetechlogo.jpg">
+    <!-- Ethiopian Calendar & Date Picker (local) -->
+    <script src="ethiopian-calendar.js"></script>
+    <script src="ethiopian-calendar-polyfill.js"></script>
+    <!-- Chart.js and ChartDataLabels -->
+    <!-- <script src="https://cdn.jsdelivr.net/npm/chart.js"></script> -->
+    <!-- <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script> -->
+    <!-- XLSX for Excel export -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+    <div class="auth-header">
+        <div class="logo">
+            <img src="abetechlogo.jpg" alt="AbeTechnology Logo">
+        </div>
+        <!-- Replace the previous welcome-message with a marquee version including the dancer image -->
+<div class="welcome-message" style="margin: 20px 0;">
+  <marquee behavior="scroll" direction="left" scrollamount="25" style="color: white; font-weight: bold; white-space: nowrap;">
+    Welcome To Integrated Health Care Finace Information System
+  </marquee>
+</div>
+    </div>
+    <div id="loginForm" class="auth-container">
+        <h2>Login</h2>
+        <form onsubmit="return login(event)">
+            <input type="text" id="username" placeholder="Username" required>
+            <input type="password" id="password" placeholder="Password" required>
+            <button type="submit">Login</button>
+        </form>
+    </div>
+
+    <div id="registrationForm" class="form-container" style="display: none;">
+        <div class="header-info">
+            <!-- Location Selection -->
+            <div class="location-selection" style="display: none;">
+                <div class="select-group">
+                    <label>Region:</label>
+                    <input type="text" value="Amhara" readonly>
+                </div>
+                <div class="select-group">
+                    <label>Zone:</label>
+                    <input type="text" value="North Shoa" readonly>
+                </div>
+                <div class="select-group">
+                    <label>Woreda:</label>
+                    <select id="woredaSelect" multiple size="5">
+                        <option value="">Select Woreda</option>
+                    </select>
+                    <span id="selectedWoredaDisplay" style="margin-top:5px; color:#007bff; font-weight:bold;"></span>
+                </div>
+                <div class="select-group">
+                    <label>PHCU:</label>
+                    <select id="healthCenterSelect" multiple size="5">
+                        <option value="">Select PHCU</option>
+                    </select>
+                    <span id="selectedPhcuDisplay" style="margin-top:5px; color:#007bff; font-weight:bold;"></span>
+                </div>
+                 <div class="select-group">
+                    <label>Kebele:</label>
+                    <select id="kebeleSelect" multiple size="5">
+                        <option value="">Select Kebele</option>
+                    </select>
+                </div>
+            </div>
+            <!-- Logout button will be inserted here by JavaScript -->
+            <div class="logout-container">
+                <button id="logoutButton" class="logout-button"><i class="fas fa-sign-out-alt"></i> Logout</button>
+            </div>
+            <div id="loggedInUser" style="margin-top: 5px; font-weight: bold;"></div>
+        </div>
+
+        <div id="dashboardSidebar" class="sidebar-dashboard">
+            <div class="sidebar-card" onclick="showSection('dashboard')">
+                <i class="fas fa-tachometer-alt sidebar-icon"></i>
+                <div class="sidebar-label">Dashboard</div>
+            </div>
+            <div class="sidebar-card" onclick="showSection('dataEntry')">
+                <i class="fas fa-edit sidebar-icon"></i>
+                <div class="sidebar-label">Data Entry</div>
+            </div>
+            <div class="sidebar-card" onclick="showSection('report')">
+                <i class="fas fa-chart-bar sidebar-icon"></i>
+                <div class="sidebar-label">Report</div>
+            </div>
+          
+            <div class="sidebar-card" onclick="showSection('cbhiUtilization')">
+                <i class="fas fa-file-medical-alt sidebar-icon"></i>
+                <div class="sidebar-label">CBHI Utilization</div>
+            </div>
+            <div class="sidebar-card" onclick="showSection('settings')">
+                <i class="fas fa-cog sidebar-icon"></i>
+                <div class="sidebar-label">Settings</div>
+            </div>
+            <div class="sidebar-card" onclick="showSection('help')">
+                <i class="fas fa-question-circle sidebar-icon"></i>
+                <div class="sidebar-label">Help</div>
+            </div>
+        </div>
+
+        <div id="dashboard" class="section" style="display:none;">
+            <div class="dashboard-header">
+                <h2 class="main-dashboard-title">Dashboard Summary Report</h2>
+            </div>
+            <div class="dashboard-content">
+                <!-- Charts Section -->
+                <div class="charts-grid">
+                    <div class="chart-container">
+                        <canvas id="patientCategoryChart"></canvas>
+                    </div>
+                    
+                </div>
+
+                <!-- Summary Table Section -->
+                <div class="report-table-container">
+                    <table id="dashboardSummaryTable">
+                        <thead>
+                            <tr>
+                                <th class="patient-category-col">Patient Category</th>
+                                <th class="num-patients-col">Number of Patients</th>
+                                <th class="total-amount-col">Total Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dashboardSummaryBody">
+                            <!-- Data rows will be added dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="dataEntry" class="section" style="display:none;">
+            <h2>Data Entry</h2>
+            <div class="search-container">
+                <div class="input-group">
+                    <label for="mrn">MRN:</label>
+                    <input type="text" id="mrn" name="mrn" required>
+                    <button type="button" id="searchPatientButton">Search</button>
+                </div>
+                <div id="dataEntrySearchResults" class="search-result"></div>
+            </div>
+            <form id="cbhiForm" onsubmit="return saveData(event)">
+                <div class="patient-info-section">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th colspan="13">Patient Information</th>
+                            </tr>
+                        </thead>
+                    </table>
+                </div>
+                <table class="data-entry-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Region</th>
+                            <th>Zone</th>
+                            <th>Woreda</th>
+                            <th>PHCU</th>
+                            <th>Kebele</th>
+                            <th>Name of Beneficiary</th>
+                            <th>Sex</th>
+                            <th>Age</th>
+                            <th>Patient Category</th>
+                            <th>CBHI ID Number</th>
+                            <th>MRN</th>
+                            <th>Department</th>
+                            <th>Main DX</th>
+                            <th>Referral</th>
+                        </tr>
+                    </thead>
+                    <tbody id="entryRows">
+                        <tr>
+                            <td><input type="text" class="ethiopian-date-picker" required></td>
+                            <td><input type="text" class="region-field" value="Amhara" readonly></td>
+                            <td><select class="zone-field" required><option value="">Select Zone</option></select></td>
+                            <td><select class="woreda-field" required><option value="">Select Woreda</option></select></td>
+                            <td><select class="health-center-field" required><option value="">Select PHCU</option></select></td>
+                            <td><select class="kebele-field" required><option value="">Select Kebele</option></select></td>
+                            <td><input type="text" class="beneficiaryName-field" required></td>
+                            <td><select class="sex-field" required><option value="">Select</option><option value="Male">Male</option><option value="Female">Female</option></select></td>
+                            <td><input type="number" class="age-field" min="0" max="120" required></td>
+                            <td><select class="patient-category-field" required>
+                                <option value="">Select Category</option>
+                                <option value="CBHI_User">CBHI User</option>
+                                <option value="ANC">ANC</option>
+                                <option value="DELIVER">DELIVER</option>
+                                <option value="PNC">PNC</option>
+                                <option value="Neonatal">Neonatal</option>
+                                <option value="Staff">Staff</option>
+                                <option value="Military">Military</option>
+                                <option value="Aparrent_Student">Aparrent Student</option>
+                                <option value="Prisoner">Prisoner</option>
+                                <option value="Family Planning">Family Planning</option>
+                                <option value="Ca Screening">Ca Screening</option>
+                                <option value="Car Accident">Car Accident</option>
+                                <option value="Other Credit">Other Credit</option>
+                                <option value="Soldier">Soldier</option>
+                                <option value="Tele Workers">Tele Workers</option>
+                                <option value="Justice Workers">Justice Workers</option>
+                                <option value="Electricity Workers">Electricity Workers</option>
+                            </select></td>
+                            <td><input type="text" class="cbhi-id-field" disabled></td>
+                            <td><input type="text" class="mrn-field error" required><span id="mrnWarning" style="display:none;color:red;font-weight:bold;"></span></td>
+                            <td><select class="department-field" required><option value="">Select Department</option><option value="OPD">OPD</option><option value="IPD">IPD</option><option value="<5 OPD"><5 OPD</option><option value="EMERGENCY">EMERGENCY</option><option value="MCH">MCH</option><option value="ART">ART</option><option value="Other">Other</option></select></td>
+                            <td><input type="text" class="main-dx-field"></td>
+                            <td><select class="referral-field" required><option value="">Select Referral Status</option><option value="For further treatment and investigation">For further treatment and investigation</option><option value="Due to stock out Services">Due to stock out Services</option><option value="Treated not Refer">Treated not Refer</option></select></td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="payment-status-section">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th colspan="7">Payment Status</th>
+                            </tr>
+                            <tr>
+                                <th>Card/Consultation:</th>
+                                <th>Laboratory:</th>
+                                <th>Medicines:</th>                                
+                                <th>Imaging:</th>
+                                <th>Medical:</th>
+                                <th>Bed including Food:</th>
+                                <th>Other:</th>
+                                <th>Total:</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>
+                                    <input type="number" id="cardConsultation" min="0" value="0" step="0.01">
+                                    <span id="cardConsultationWarning" style="display:none;color:red;font-weight:bold;"></span>
+                                </td>
+                                <td><input type="number" id="medicines" min="0" value="0" step="0.01"></td>
+                                <td><input type="number" id="laboratory" min="0" value="0" step="0.01"></td>
+                                <td><input type="number" id="imaging" min="0" value="0" step="0.01"></td>
+                                <td><input type="number" id="medical" min="0" value="0" step="0.01"></td>
+                                <td><input type="number" id="bedFood" min="0" value="0" step="0.01"></td>
+                                <td><input type="number" id="other" min="0" value="0" step="0.01"></td>
+                                <td><input type="number" id="total" readonly step="0.01"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <button type="submit">Save Data</button>
+                <button type="button" id="updatePatientButton" style="display:none;">Update Patient</button>
+                <!-- Delete button is now always visible after search, not just for SuperAdmin -->
+                <button type="button" id="deletePatientButton" style="display:none;">Delete Patient</button>
+                <button type="button" id="clearDataEntryButton">Clear Form</button>
+            </form>
+        </div>
+
+        <div id="report" class="section" style="display:none;">
+            <div class="report-header">
+                <h2>Patient Detailed Report</h2>
+                <div class="report-filters">
+                    <div class="filter-group">
+                        <label>Region:</label>
+                        <input type="text" value="Amhara" readonly>
+                    </div>
+                    <div class="filter-group">
+                        <label>Zone:</label>
+                        <select id="reportZoneSelect" multiple required style="min-width: 180px;">
+                          <option value="">Select Zone</option>
+                          <!-- Options will be populated dynamically -->
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="reportWoredaSelect">Woreda:</label>
+                        <select id="reportWoredaSelect" multiple size="4"></select>
+                        <span id="reportSelectedWoredaDisplay" style="margin-top:5px; color:#007bff; font-weight:bold;"></span>
+                    </div>
+                    <div class="filter-group">
+                        <label for="reportHealthCenterSelect">PHCU:</label>
+                        <select id="reportHealthCenterSelect" multiple size="4"></select>
+                        <span id="reportSelectedPhcuDisplay" style="margin-top:5px; color:#007bff; font-weight:bold;"></span>
+                    </div>
+                    <div class="filter-group">
+                        <label for="reportCategorySelect">Category:</label>
+                        <select id="reportCategorySelect">
+                            <option value="">All Categories</option>
+                            <option value="CBHI_User">CBHI User</option>
+                            <option value="ANC">ANC</option>
+                            <option value="DELIVER">DELIVER</option>
+                            <option value="PNC">PNC</option>
+                            <option value="Neonatal">Neonatal</option>
+                            <option value="Staff">Staff</option>
+                            <option value="Military">Military</option>
+                            <option value="Aparrent_Student">Aparrent Student</option>
+                            <option value="Prisoner">Prisoner</option>
+                            <option value="Family Planning">Family Planning</option>
+                            <option value="Ca Screening">Ca Screening</option>
+                            <option value="Car Accident">Car Accident</option>
+                            <option value="Other Credit">Other Credit</option>
+                            <option value="Soldier">Soldier</option>
+                            <option value="Tele Workers">Tele Workers</option>
+                            <option value="Justice Workers">Justice Workers</option>
+                            <option value="Electricity Workers">Electricity Workers</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="reportStartDate">Start Date:</label>
+                        <input type="text" class="ethiopian-date-picker" id="reportStartDate">
+                    </div>
+                    <div class="filter-group">
+                        <label for="reportEndDate">End Date:</label>
+                        <input type="text" class="ethiopian-date-picker" id="reportEndDate">
+                    </div>
+                    
+                    <button id="generateReportBtn" class="generate-btn">Generate Report</button>
+                    <button id="exportReportBtn" class="export-btn">Export to Excel</button>
+                </div>
+            </div>
+            <div id="reportLoadingOverlay" class="loading-overlay" style="display: none;">Loading report data...</div>
+            <div class="report-table-container">
+                <table id="reportTable" class="report-table">
+                    <thead>
+                        <tr>
+                            <th>S.N</th>
+                            <th>Date</th>
+                            <th>Region</th>
+                            <th>Zone</th> <!-- Added Zone column -->
+                            <th>Woreda</th>
+                            <th>PHCU</th>
+                            <th>Kebele</th>
+                            <th>MRN</th>
+                            <th>Full Name</th>
+                            <th>Age</th>
+                            <th>Gender</th>
+                            <th>Patient Category</th>
+                            <th>CBHI ID Number</th>
+                            <th>Department</th>
+                            <th>Main DX</th>
+                            <th>Referral</th>
+                            <th>Card Consultation</th>
+                            <th>Medicines</th>
+                            <th>Laboratory</th>
+                            <th>Imaging</th>
+                            <th>Medical</th>
+                            <th>Bed & Food</th>
+                            <th>Other</th>
+                            <th>Total</th>
+                        </tr>
+                    </thead>
+                    <tbody id="reportTableBody">
+                        <!-- Report data will be populated here -->
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="16"><strong>Grand Total</strong></td>
+                            <td id="totalCardConsultation" class="amount total"></td>
+                            <td id="totalMedicines" class="amount total"></td>
+                            <td id="totalLaboratory" class="amount total"></td>
+                            <td id="totalImaging" class="amount total"></td>
+                            <td id="totalMedical" class="amount total"></td>
+                            <td id="totalBedFood" class="amount total"></td>
+                            <td id="totalOther" class="amount total"></td>
+                            <td id="totalAmount" class="amount total"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+
+        <!-- New CBHI Utilization Report Section -->
+        <div id="cbhiUtilization" class="section" style="display: flex;" >
+            <h2>CBHI Service Utilization Report</h2>
+            <div class="location-selection" style="display: flex; gap: 2rem; margin-bottom: 1rem;">
+                <div class="filter-group">
+                    <label>Region:</label>
+                    <input type="text" value="Amhara" readonly>
+                </div>
+                <div class="select-group">
+                    <label for="cbhiZoneSelect">Zone:</label>
+                    <select id="cbhiZoneSelect" multiple size="5">
+                        <option value="">Select Zone</option>
+                    </select>
+                    <span id="cbhiSelectedZoneDisplay" style="margin-top:5px; color:#007bff; font-weight:bold;"></span>
+                </div>
+                <div class="select-group">
+                    <label for="cbhiWoredaSelect">Woreda:</label>
+                    <select id="cbhiWoredaSelect" multiple size="5">
+                        <option value="">Select Woreda</option>
+                    </select>
+                    <span id="cbhiSelectedWoredaDisplay" style="margin-top:5px; color:#007bff; font-weight:bold;"></span>
+                </div>
+                <div class="select-group">
+                    <label for="cbhiHealthCenterSelect">PHCU:</label>
+                    <select id="cbhiHealthCenterSelect" multiple size="5">
+                        <option value="">Select PHCU</option>
+                    </select>
+                    <span id="cbhiSelectedPhcuDisplay" style="margin-top:5px; color:#007bff; font-weight:bold;"></span>
+                </div>
+            </div>
+            <!-- CBHI Report Filters -->
+            <div class="report-filters">
+                <div class="filter-group">
+                    <label for="cbhiStartDate">From Date:</label>
+                    <input type="text" class="ethiopian-date-picker" id="cbhiStartDate">
+                </div>
+                <div class="filter-group">
+                    <label for="cbhiEndDate">To Date:</label>
+                    <input type="text" class="ethiopian-date-picker" id="cbhiEndDate">
+                </div>
+            </div>
+
+            <!-- CBHI Report Actions -->
+            <div class="report-actions">
+                <button id="generateCBHIReportButton" class="btn btn-primary">Generate CBHI Report</button>
+                <button onclick="exportCBHIReport()" class="btn btn-success" id="exportCBHIReportButton" disabled>Export to Excel</button>
+            </div>
+
+            <div id="cbhiLoadingOverlay" class="loading-overlay" style="display: none;">Loading CBHI report...</div>
+
+            <!-- CBHI Utilization Report Content -->
+            <div id="cbhiUtilizationReport" class="report-section">
+                
+                <div class="table-responsive">
+                    <table id="cbhiUtilizationTable" class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th rowspan="3">Health Service Utilization beneficiaries</th>
+                                <th colspan="6">Claim Status</th>
+                                <th rowspan="3">grandTotal</th>
+                            </tr>
+                            <tr>
+                                <th colspan="3">Paying</th>
+                                <th colspan="3">Non-paying</th>
+                            </tr>
+                            <tr>
+                                <th>Male</th>
+                                <th>Female</th>
+                                <th>Total</th>
+                                <th>Male</th>
+                                <th>Female</th>
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cbhiUtilizationBody_visits">
+                            <tr>
+                                <td>Total number of visits by Health Insurance beneficiaries</td>
+                                <td id="visits_paying_male"></td>
+                                <td id="visits_paying_female"></td>
+                                <td id="visits_paying_total"></td>
+                                <td id="visits_nonpaying_male"></td>
+                                <td id="visits_nonpaying_female"></td>
+                                <td id="visits_nonpaying_total"></td>
+                                <td id="visits_grand_total"></td>
+                            </tr>
+                        </tbody>
+                        <thead>
+                            <tr>
+                                <th rowspan="3">Number of claim submitted for:</th>
+                                <th colspan="6">Claim Status</th>
+                                <th rowspan="3">grandTotal</th>
+                            </tr>
+                            <tr>
+                                <th colspan="3">Paying</th>
+                                <th colspan="3">Non-paying</th>
+                            </tr>
+                            <tr>
+                                <th>Male</th>
+                                <th>Female</th>
+                                <th>Total</th>
+                                <th>Male</th>
+                                <th>Female</th>
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cbhiUtilizationBody_claims">
+                             <tr><td>OPD</td><td id="claims_opd_paying_male"></td><td id="claims_opd_paying_female"></td><td id="claims_opd_paying_total"></td><td id="claims_opd_nonpaying_male"></td><td id="claims_opd_nonpaying_female"></td><td id="claims_opd_nonpaying_total"></td><td id="claims_opd_grand_total">0</td></tr>
+                             <tr><td>IPD</td><td id="claims_ipd_paying_male"></td><td id="claims_ipd_paying_female"></td><td id="claims_ipd_paying_total"></td><td id="claims_ipd_nonpaying_male"></td><td id="claims_ipd_nonpaying_female"></td><td id="claims_ipd_nonpaying_total"></td><td id="claims_ipd_grand_total">0</td></tr>
+                             <tr><td>&lt;5 OPD</td><td id="claims_lt5opd_paying_male"></td><td id="claims_lt5opd_paying_female"></td><td id="claims_lt5opd_paying_total"></td><td id="claims_lt5opd_nonpaying_male"></td><td id="claims_lt5opd_nonpaying_female"></td><td id="claims_lt5opd_nonpaying_total"></td><td id="claims_lt5opd_grand_total">0</td></tr>
+                             <tr><td>EMERGENCY</td><td id="claims_emergency_paying_male"></td><td id="claims_emergency_paying_female"></td><td id="claims_emergency_paying_total"></td><td id="claims_emergency_nonpaying_male"></td><td id="claims_emergency_nonpaying_female"></td><td id="claims_emergency_nonpaying_total"></td><td id="claims_emergency_grand_total">0</td></tr>
+                             <tr><td>MCH</td><td id="claims_mch_paying_male"></td><td id="claims_mch_paying_female"></td><td id="claims_mch_paying_total"></td><td id="claims_mch_nonpaying_male"></td><td id="claims_mch_nonpaying_female"></td><td id="claims_mch_nonpaying_total"></td><td id="claims_mch_grand_total">0</td></tr>
+                             <tr><td>ART</td><td id="claims_art_paying_male"></td><td id="claims_art_paying_female"></td><td id="claims_art_paying_total"></td><td id="claims_art_nonpaying_male"></td><td id="claims_art_nonpaying_female"></td><td id="claims_art_nonpaying_total"></td><td id="claims_art_grand_total">0</td></tr>
+                             <tr><td>Total</td><td id="claims_total_paying_male">0</td><td id="claims_total_paying_female">0</td><td id="claims_total_paying_total">0</td><td id="claims_total_nonpaying_male">0</td><td id="claims_total_nonpaying_female">0</td><td id="claims_total_nonpaying_total">0</td><td id="claims_total_grand_total">0</td></tr>
+                        </tbody>
+                        <thead>
+                            <tr>
+                                <th rowspan="2">Amount of claim submitted for: Ethiopian Birr</th>
+                                <th colspan="3">Paying</th>
+                                <th colspan="3">Non-paying</th>
+                                <th rowspan="2">grandTotal</th>
+                            </tr>
+                            <tr>
+                                <th>Male</th>
+                                <th>Female</th>
+                                <th>Total</th>
+                                <th>Male</th>
+                                <th>Female</th>
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cbhiUtilizationBody_amount">
+                             <tr><td>Card/Consultation</td><td id="amount_card_paying_male"></td><td id="amount_card_paying_female"></td><td id="amount_card_paying_total"></td><td id="amount_card_nonpaying_male"></td><td id="amount_card_nonpaying_female"></td><td id="amount_card_nonpaying_total"></td><td id="amount_card_grand_total"></td></tr>
+                             <tr><td>Medicines:</td><td id="amount_meds_paying_male"></td><td id="amount_meds_paying_female"></td><td id="amount_meds_paying_total"></td><td id="amount_meds_nonpaying_male"></td><td id="amount_meds_nonpaying_female"></td><td id="amount_meds_nonpaying_total"></td><td id="amount_meds_grand_total"></td></tr>
+                             <tr><td>Laboratory:</td><td id="amount_lab_paying_male"></td><td id="amount_lab_paying_female"></td><td id="amount_lab_paying_total"></td><td id="amount_lab_nonpaying_male"></td><td id="amount_lab_nonpaying_female"></td><td id="amount_lab_nonpaying_total"></td><td id="amount_lab_grand_total"></td></tr>
+                             <tr><td>Imaging:</td><td id="amount_imaging_paying_male"></td><td id="amount_imaging_paying_female"></td><td id="amount_imaging_paying_total"></td><td id="amount_imaging_nonpaying_male"></td><td id="amount_imaging_nonpaying_female"></td><td id="amount_imaging_nonpaying_total"></td><td id="amount_imaging_grand_total"></td></tr>
+                             <tr><td>Medical:</td><td id="amount_medical_paying_male"></td><td id="amount_medical_paying_female"></td><td id="amount_medical_paying_total"></td><td id="amount_medical_nonpaying_male"></td><td id="amount_medical_nonpaying_female"></td><td id="amount_medical_nonpaying_total"></td><td id="amount_medical_grand_total"></td></tr>
+                             <tr><td>Bed including Food:</td><td id="amount_bed_paying_male"></td><td id="amount_bed_paying_female"></td><td id="amount_bed_paying_total"></td><td id="amount_bed_nonpaying_male"></td><td id="amount_bed_nonpaying_female"></td><td id="amount_bed_nonpaying_total"></td><td id="amount_bed_grand_total"></td></tr>
+                             <tr><td>other services</td><td id="amount_other_paying_male"></td><td id="amount_other_paying_female"></td><td id="amount_other_paying_total"></td><td id="amount_other_nonpaying_male"></td><td id="amount_other_nonpaying_female"></td><td id="amount_other_nonpaying_total"></td><td id="amount_other_grand_total"></td></tr>
+                             <tr><td>Total Amount Claimed</td><td id="amount_total_paying_male">0</td><td id="amount_total_paying_female">0</td><td id="amount_total_paying_total">0</td><td id="amount_total_nonpaying_male">0</td><td id="amount_total_nonpaying_female">0</td><td id="amount_total_nonpaying_total">0</td><td id="amount_total_grand_total">0</td></tr>
+                        </tbody>
+                        <thead>
+                            <tr>
+                                <th rowspan="3">Referral Number</th>
+                                <th colspan="6">Claim Status</th>
+                                <th rowspan="3">grandTotal</th>
+                            </tr>
+                            <tr>
+                                <th colspan="3">Paying</th>
+                                <th colspan="3">Non-paying</th>
+                            </tr>
+                            <tr>
+                                <th>Male</th>
+                                <th>Female</th>
+                                <th>Total</th>
+                                <th>Male</th>
+                                <th>Female</th>
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cbhiUtilizationBody_referral">
+                             <tr><td>For further treatment and investigation</td><td id="referral_further_paying_male"></td><td id="referral_further_paying_female"></td><td id="referral_further_paying_total"></td><td id="referral_further_nonpaying_male"></td><td id="referral_further_nonpaying_female"></td><td id="referral_further_nonpaying_total"></td><td id="referral_further_grand_total">0</td></tr>
+                             <tr><td>Due to stock out Services</td><td id="referral_stockout_paying_male"></td><td id="referral_stockout_paying_female"></td><td id="referral_stockout_paying_total"></td><td id="referral_stockout_nonpaying_male"></td><td id="referral_stockout_nonpaying_female"></td><td id="referral_stockout_nonpaying_total"></td><td id="referral_stockout_grand_total">0</td></tr>
+                             <tr><td>Treated not Refer</td><td id="referral_notrefer_paying_male"></td><td id="referral_notrefer_paying_female"></td><td id="referral_notrefer_paying_total"></td><td id="referral_notrefer_nonpaying_male"></td><td id="referral_notrefer_nonpaying_female"></td><td id="referral_notrefer_nonpaying_total"></td><td id="referral_notrefer_grand_total">0</td></tr>
+                             <tr><td>Total Patient</td><td id="referral_total_paying_male">0</td><td id="referral_total_paying_female">0</td><td id="referral_total_paying_total">0</td><td id="referral_total_nonpaying_male">0</td><td id="referral_total_nonpaying_female">0</td><td id="referral_total_nonpaying_total">0</td><td id="referral_total_grand_total">0</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Budget Section -->
+        <div id="budget" class="section" style="display:none;">
+            <h2>Budget</h2>
+            <div class="budget-actions">
+                <button id="budgetBackBtn" class="primary-action-btn" onclick="goBack()" style="margin-right:8px;">Back</button>
+                <label for="budgetYear"><strong>Year:</strong></label>
+                <input type="number" id="budgetYear" style="width:100px; margin-right:8px;">
+                <button id="budgetLoadBtn" class="primary-action-btn">Load</button>
+                <button id="budgetSaveBtn" class="primary-action-btn" style="margin-left:8px;">Save</button>
+            </div>
+            <div id="budgetContent" class="budget-content" style="margin-top: 1rem;">
+                <div class="budget-placeholder">
+                    <h3>Budget Management</h3>
+                    <p>The budget table has been removed. Please provide your new concept for implementation.</p>
+                    <div class="budget-new-concept">
+                        <p><strong>Ready for your new budget concept!</strong></p>
+                        <p>This area is now clean and ready for your new budget implementation.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- HCF Section -->
+        <div id="hcf" class="section" style="display:none;">
+            <h2>Health Care Finance (HCF)</h2>
+            <div class="hcf-actions" style="margin-bottom: 1rem; display: flex; gap: .75rem;">
+                <button id="hcfDataEntryBtn" class="btn btn-primary">HCF Data Entry</button>
+                <button id="hcfReportBtn" class="btn btn-success">HCF Report</button>
+            </div>
+            <div id="hcfContent"></div>
+        </div>
+
+
+
+        <div id="settings" class="section" style="display:none;">
+            <h2>Settings</h2>
+            <div class="settings-content">
+                <div class="user-management">
+                    <h3>User Management</h3>
+                    <button id="addUserBtn" class="green-btn">Add New User</button>
+                    <div class="user-section">
+                        <div class="user-group" id="regionGroup">
+                            <div class="user-group-header collapsible">REGION</div>
+                            <div class="user-list collapse-content"></div>
+                        </div>
+                        <div class="user-group" id="zoneGroup">
+                            <div class="user-group-header collapsible">ZONE</div>
+                            <div class="user-list collapse-content"></div>
+                        </div>
+                        <div class="user-group" id="woredaGroup">
+                            <div class="user-group-header collapsible">WOREDa</div>
+                            <div class="user-list collapse-content"></div>
+                        </div>
+                        <div class="user-group" id="phcuGroup">
+                            <div class="user-group-header collapsible">PHCU</div>
+                            <div class="user-list collapse-content"></div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Hierarchical User Tree -->
+                <div id="userHierarchyTree" style="margin: 30px 0;"></div>
+                <!-- End Hierarchical User Tree -->
+                <!-- Hierarchical User Tree Message for non-SuperAdmin -->
+                <div id="userHierarchyTreeMessage" style="margin: 30px 0; color: #b00; font-weight: bold;"></div>
+                <!-- End Hierarchical User Tree Message -->
+                <div class="backup-restore-section" style="margin: 20px 0;">
+                    <button id="backupNowBtn" class="green-btn">Backup Now</button>
+                    <button id="browseBackupBtn" class="green-btn">Browse and Restore Backup</button>
+                    <input type="file" id="backupFileInput" style="display:none" accept=".sqlite,.db,.bak,.zip">
+                </div>
+                <div class="import-export-section" style="margin: 20px 0;">
+                    <button id="importDataBtn" class="green-btn">Import Data</button>
+                    <button id="exportDataBtn" class="green-btn">Export Data</button>
+                    <input type="file" id="importDataFileInput" style="display:none" accept=".csv">
+                </div>
+                <div style="margin-top: 2rem;">
+                    <!-- Removed REGION, ZONE, WOREDa, PHCU dropdowns under Backup & Restore -->
+                </div>
+            </div>
+        </div>
+
+        <div id="help" class="section" style="display:none;">
+            <div class="dashboard-header">
+                <h2 class="main-dashboard-title">Help &amp; Support</h2>
+            </div>
+            <div class="dashboard-content">
+        
+                <div class="help-description">
+                    <p>💁‍♂️Welcome to the Help section! Here you can find information and guidance on how to use the Health Service Revenue Management Information System. If you have any questions or encounter issues, please contact your system administrator.</p>
+                    <ul>
+                        <li><b>Dashboard:</b> View summary reports and charts of patient and revenue data.</li>
+                        <li><b>Data Entry:</b> Add or update patient visit and payment information.</li>
+                        <li><b>Report:</b> Generate detailed reports based on various filters.</li>
+                        <li><b>CBHI Utilization:</b> View CBHI-specific utilization and claims data.</li>
+                        <li><b>Settings:</b> Manage users and system configuration.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div id="result"></div>
+    <script src="script.js"></script>
+    <footer class="footer">
+  <span class="footer-highlight">
+    ©️2025 Integrated Health Care Finace  Information System!!
+    Developed by Abebe Mamuye.  Phone :-+251922091602 ,Telegram:- https://t.me/Abebemamuye ,Youtube:- https://www.youtube.com/@abetech25 <br>
+    © All rights reserved.
+  </span>
+</footer>
+<!-- Add User Modal -->
+<div id="addUserModal" class="modal" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,0,0,0.3); z-index:1000; align-items:center; justify-content:center;">
+  <div class="modal-content" style="background:#fff; padding:24px; border-radius:8px; min-width:320px; max-width:90vw; margin:auto;">
+    <h3>Add New User</h3>
+    <form id="addUserForm">
+      <label>Username:<br><input type="text" id="newUsername" required></label><br>
+      <label>Password:<br><input type="password" id="newPassword" required></label><br>
+      <label>Role:<br>
+        <select id="newRole" required>
+          <option value="">Select Role</option>
+          <option value="REGION">REGION</option>
+          <option value="ZONE">ZONE</option>
+          <option value="WOREDA">WOREDA</option>
+          <option value="PHCU">PHCU</option>
+        </select>
+      </label><br>
+      <label>Region:<br><input type="text" id="newRegion"></label><br>
+      <label>Zone:<br><input type="text" id="newZone"></label><br>
+      <label>Woreda:<br><input type="text" id="newWoreda"></label><br>
+      <label>PHCU:<br><input type="text" id="newPhcu"></label><br>
+      <div style="margin-top:12px;">
+        <button type="submit" class="green-btn">Add User</button>
+        <button type="button" id="cancelAddUser" class="green-btn" style="background:#ccc; color:#222;">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+</body>
+</html> 
